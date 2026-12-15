@@ -1,0 +1,126 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function christmasRelease(value) {
+      let now = request.time;
+      let beforeChristmas = now.month() < 12
+        || now.day() < 25
+        || (now.day() == 25 && now.hours() < 3);
+      let releaseYear = now.year() + (beforeChristmas ? 0 : 1);
+      return value is timestamp
+        && value.year() == releaseYear
+        && value.month() == 12
+        && value.day() == 25
+        && value.hours() == 3
+        && value.minutes() == 0
+        && value.seconds() == 0
+        && value.nanos() == 0;
+    }
+
+    function validPrivateLetter(slug, letterId) {
+      let data = request.resource.data;
+      let publicPath = /databases/$(database)/documents/trees/$(slug)/publicLetters/$(letterId);
+      return data.keys().hasOnly([
+          'senderName', 'message', 'color', 'positionX', 'positionY', 'releaseAt', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'senderName', 'message', 'color', 'positionX', 'positionY', 'releaseAt', 'createdAt'
+        ])
+        && data.senderName is string
+        && data.senderName.size() >= 1
+        && data.senderName.size() <= 60
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 1200
+        && data.color in ['red', 'gold', 'green', 'blue', 'purple', 'pink', 'white', 'silver', 'orange']
+        && data.positionX is number
+        && data.positionX >= 0
+        && data.positionX <= 100
+        && data.positionY is number
+        && data.positionY >= 0
+        && data.positionY <= 100
+        && christmasRelease(data.releaseAt)
+        && data.createdAt == request.time
+        && exists(/databases/$(database)/documents/trees/$(slug))
+        && existsAfter(publicPath)
+        && getAfter(publicPath).data.color == data.color
+        && getAfter(publicPath).data.positionX == data.positionX
+        && getAfter(publicPath).data.positionY == data.positionY;
+    }
+
+    function validPublicLetter(slug, letterId) {
+      let data = request.resource.data;
+      let privatePath = /databases/$(database)/documents/trees/$(slug)/letters/$(letterId);
+      return data.keys().hasOnly(['color', 'positionX', 'positionY'])
+        && data.keys().hasAll(['color', 'positionX', 'positionY'])
+        && data.color in ['red', 'gold', 'green', 'blue', 'purple', 'pink', 'white', 'silver', 'orange']
+        && data.positionX is number
+        && data.positionX >= 0
+        && data.positionX <= 100
+        && data.positionY is number
+        && data.positionY >= 0
+        && data.positionY <= 100
+        && exists(/databases/$(database)/documents/trees/$(slug))
+        && existsAfter(privatePath)
+        && getAfter(privatePath).data.color == data.color
+        && getAfter(privatePath).data.positionX == data.positionX
+        && getAfter(privatePath).data.positionY == data.positionY;
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, update, delete: if false;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['treeSlug', 'displayName'])
+        && request.resource.data.keys().hasAll(['treeSlug', 'displayName'])
+        && request.resource.data.treeSlug is string
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 60
+        && existsAfter(/databases/$(database)/documents/trees/$(request.resource.data.treeSlug))
+        && getAfter(/databases/$(database)/documents/trees/$(request.resource.data.treeSlug)).data.ownerUid == uid;
+    }
+
+    match /trees/{slug} {
+      allow get: if true;
+      allow list, update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'ownerName', 'displayName', 'createdAt'])
+        && request.resource.data.keys().hasAll(['ownerUid', 'ownerName', 'displayName', 'createdAt'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() >= 1
+        && request.resource.data.ownerName.size() <= 60
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.treeSlug == slug;
+
+      match /publicLetters/{letterId} {
+        allow read: if true;
+        allow create: if validPublicLetter(slug, letterId);
+        allow update, delete: if false;
+      }
+
+      match /letters/{letterId} {
+        allow get: if signedIn()
+          && get(/databases/$(database)/documents/trees/$(slug)).data.ownerUid == request.auth.uid
+          && resource.data.releaseAt <= request.time;
+        allow list: if false;
+        allow create: if validPrivateLetter(slug, letterId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
