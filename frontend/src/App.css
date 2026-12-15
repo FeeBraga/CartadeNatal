@@ -920,6 +920,29 @@
   font-weight: 500;
 }
 
+.form-stack > label.anonymous-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.anonymous-option input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  accent-color: #dfc78f;
+}
+
+.anonymous-note {
+  margin: -8px 0 0;
+  color: #aab5a8;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
 .form-stack input:not([type='radio']),
 .form-stack textarea {
   width: 100%;

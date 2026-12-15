@@ -34,7 +34,8 @@ Conecte o repositório ao Netlify. O arquivo `netlify.toml` define `frontend` co
 
 - As regras do Firestore protegem cada carta no servidor: só o dono autenticado pode ler o documento privado, e somente quando `releaseAt <= request.time`.
 - As regras só aceitam como liberação o próximo dia 25 de dezembro à meia-noite de Brasília (03:00 UTC), calculado contra o horário confiável do Firestore. Alterar o relógio do navegador não antecipa a leitura.
-- Visitantes leem apenas documentos públicos com cor e posição. O texto e o remetente estão em documentos separados.
+- Visitantes leem a cor e a posição das cartas; o nome só fica público quando o remetente não escolhe anonimato. O texto permanece privado até o Natal.
+- Cartas anônimas não armazenam o nome informado: ficam como “Anônimo” também depois da abertura e nunca expõem o remetente na árvore.
 - Envios são validados pelas regras quanto a tamanho, cor, posição e gravação atômica do documento privado e do enfeite público.
 - Sem Cloud Functions, não há limitação confiável de envios por IP. Para um grupo pequeno, compartilhe o link apenas com pessoas conhecidas e acompanhe os limites gratuitos do Firebase.
 - O fluxo de verificação de e-mail e recuperação de senha ainda não está incluído.

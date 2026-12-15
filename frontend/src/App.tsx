@@ -53,6 +53,7 @@ function App() {
     isFirebaseConfigured ? '' : 'Configure o Firebase para ativar o cadastro e o envio de cartas.',
   )
   const [activeLetter, setActiveLetter] = useState<Letter | null>(null)
+  const [anonymousSender, setAnonymousSender] = useState(false)
   const [sending, setSending] = useState(false)
   const [flight, setFlight] = useState<Letter | null>(null)
 
@@ -226,14 +227,17 @@ function App() {
     if (route.kind !== 'share' || sending) return
     const form = new FormData(event.currentTarget)
     const chosenColor = String(form.get('color')) as ColorId
+    const isAnonymous = form.get('anonymous') === 'on'
     setSending(true)
     try {
       const created = await submitLetter(route.slug, {
-        senderName: String(form.get('sender_name') ?? ''),
+        senderName: isAnonymous ? 'Anônimo' : String(form.get('sender_name') ?? ''),
         message: String(form.get('message') ?? ''),
         color: chosenColor,
+        anonymous: isAnonymous,
       })
       setModal(null)
+      setAnonymousSender(false)
       setToast('Sua cartinha agora faz parte desta árvore! ❤️')
       setFlight(created)
       window.setTimeout(() => setFlight(null), 3000)
@@ -260,7 +264,13 @@ function App() {
   }
 
   function handleLetterClick(letter: Letter) {
-    if (!isOwner || letter.is_locked) {
+    if (letter.is_locked) {
+      setToast(letter.sender_name
+        ? `${letter.sender_name} deixou uma cartinha. A mensagem só abre no Natal. ❤️`
+        : 'Uma pessoa especial deixou uma cartinha. A mensagem só abre no Natal. ❤️')
+      return
+    }
+    if (!isOwner) {
       setToast('Esta cartinha está fechada. Ela será aberta no tempo certo. ❤️')
       return
     }
@@ -432,7 +442,10 @@ function App() {
               ) : (
                 <div className="guest-invitation">
                   <p>Um gesto simples pode morar no coração por muito tempo.</p>
-                  <button className="primary-cta" onClick={() => setModal('letter')}>
+                  <button className="primary-cta" onClick={() => {
+                    setAnonymousSender(false)
+                    setModal('letter')
+                  }}>
                     Escreva uma carta de Natal <span aria-hidden="true">♥</span>
                   </button>
                   <Countdown target={visibleTree.next_release_at} />
@@ -503,12 +516,25 @@ function App() {
             <span className="dialog-sparkle" aria-hidden="true">✧</span>
             <p className="eyebrow">UM PRESENTE EM PALAVRAS</p>
             <h2 id="letter-title">Escreva com o coração.</h2>
-            <p className="dialog-copy">Sua mensagem ficará guardada, fechadinha, até o Natal.</p>
+            <p className="dialog-copy">Ao clicar na cartinha, seu nome poderá ser visto. A mensagem fica fechada até o Natal.</p>
             <form className="form-stack" onSubmit={handleLetter}>
-              <label>
-                Seu nome
-                <input name="sender_name" maxLength={60} required placeholder="Como você gostaria de ser lembrado?" />
+              <label className="anonymous-option">
+                <input
+                  type="checkbox"
+                  name="anonymous"
+                  checked={anonymousSender}
+                  onChange={(event) => setAnonymousSender(event.currentTarget.checked)}
+                />
+                <span>Quero enviar sem mostrar meu nome</span>
               </label>
+              {anonymousSender ? (
+                <p className="anonymous-note">Seu nome não será mostrado antes nem depois do Natal.</p>
+              ) : (
+                <label>
+                  Seu nome
+                  <input name="sender_name" maxLength={60} required placeholder="Como você gostaria de ser lembrado?" />
+                </label>
+              )}
               <fieldset className="color-picker">
                 <legend>Escolha a cor da sua cartinha</legend>
                 <div className="color-options">
@@ -653,7 +679,16 @@ function TreeScene({
                 '--letter-y': `${letter.position_y}%`,
               } as CSSVariables}
               onClick={() => onLetterClick(letter)}
-              aria-label={letter.is_locked ? 'Cartinha fechada até o Natal' : `Cartinha de ${letter.sender_name}`}
+              aria-label={letter.is_locked
+                ? letter.sender_name
+                  ? `Cartinha de ${letter.sender_name}, fechada até o Natal`
+                  : 'Cartinha fechada até o Natal'
+                : `Cartinha de ${letter.sender_name}`}
+              title={letter.is_locked
+                ? letter.sender_name
+                  ? `De ${letter.sender_name} · mensagem guardada até o Natal`
+                  : 'Mensagem guardada até o Natal'
+                : `Cartinha de ${letter.sender_name}`}
             >
               <span className="letter-string" />
               <span className="letter-envelope"><i>{letter.is_locked ? '✦' : '♥'}</i></span>

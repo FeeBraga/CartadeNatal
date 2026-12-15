@@ -215,6 +215,7 @@ function mapPublicLetter(snapshot: { id: string; data: () => Record<string, unkn
     position_x: Number(data.positionX),
     position_y: Number(data.positionY),
     is_locked: true,
+    sender_name: typeof data.senderName === 'string' ? data.senderName : undefined,
   }
 }
 
@@ -272,10 +273,10 @@ function nextLetterPosition(existing: Array<{ x: number; y: number }>): { x: num
 
 export async function submitLetter(
   slug: string,
-  letter: { senderName: string; message: string; color: ColorId },
+  letter: { senderName: string; message: string; color: ColorId; anonymous: boolean },
 ): Promise<Letter> {
   const { db } = requireServices()
-  const cleanSender = letter.senderName.trim()
+  const cleanSender = letter.anonymous ? 'Anônimo' : letter.senderName.trim()
   const cleanMessage = letter.message.trim()
   if (!cleanSender || cleanSender.length > 60 || !cleanMessage || cleanMessage.length > 1200) {
     throw new Error('Confira seu nome e a mensagem (até 1.200 caracteres).')
@@ -296,6 +297,7 @@ export async function submitLetter(
   const batch = writeBatch(db)
   batch.set(letterRef, {
     senderName: cleanSender,
+    anonymous: letter.anonymous,
     message: cleanMessage,
     color: letter.color,
     positionX: position.x,
@@ -307,6 +309,7 @@ export async function submitLetter(
     color: letter.color,
     positionX: position.x,
     positionY: position.y,
+    ...(letter.anonymous ? {} : { senderName: cleanSender }),
   })
   await batch.commit()
 
@@ -316,6 +319,7 @@ export async function submitLetter(
     position_x: position.x,
     position_y: position.y,
     is_locked: true,
+    ...(letter.anonymous ? {} : { sender_name: cleanSender }),
   }
 }
 
@@ -360,7 +364,7 @@ export async function getOwnerTree(): Promise<OwnerTree> {
       return {
         ...letter,
         is_locked: false,
-        sender_name: String(privateData.senderName),
+        sender_name: privateData.anonymous === true ? 'Anônimo' : String(privateData.senderName),
         message: String(privateData.message),
       }
     } catch (error) {

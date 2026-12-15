@@ -25,14 +25,16 @@ service cloud.firestore {
       let data = request.resource.data;
       let publicPath = /databases/$(database)/documents/trees/$(slug)/publicLetters/$(letterId);
       return data.keys().hasOnly([
-          'senderName', 'message', 'color', 'positionX', 'positionY', 'releaseAt', 'createdAt'
+          'senderName', 'anonymous', 'message', 'color', 'positionX', 'positionY', 'releaseAt', 'createdAt'
         ])
         && data.keys().hasAll([
-          'senderName', 'message', 'color', 'positionX', 'positionY', 'releaseAt', 'createdAt'
+          'senderName', 'anonymous', 'message', 'color', 'positionX', 'positionY', 'releaseAt', 'createdAt'
         ])
         && data.senderName is string
         && data.senderName.size() >= 1
         && data.senderName.size() <= 60
+        && data.anonymous is bool
+        && (!data.anonymous || data.senderName == 'Anônimo')
         && data.message is string
         && data.message.size() >= 1
         && data.message.size() <= 1200
@@ -49,13 +51,20 @@ service cloud.firestore {
         && existsAfter(publicPath)
         && getAfter(publicPath).data.color == data.color
         && getAfter(publicPath).data.positionX == data.positionX
-        && getAfter(publicPath).data.positionY == data.positionY;
+        && getAfter(publicPath).data.positionY == data.positionY
+        && (
+          (data.anonymous == true
+            && !getAfter(publicPath).data.keys().hasAny(['senderName']))
+          || (data.anonymous == false
+            && getAfter(publicPath).data.senderName == data.senderName)
+        );
     }
 
     function validPublicLetter(slug, letterId) {
       let data = request.resource.data;
       let privatePath = /databases/$(database)/documents/trees/$(slug)/letters/$(letterId);
-      return data.keys().hasOnly(['color', 'positionX', 'positionY'])
+      let privateData = getAfter(privatePath).data;
+      return data.keys().hasOnly(['color', 'positionX', 'positionY', 'senderName'])
         && data.keys().hasAll(['color', 'positionX', 'positionY'])
         && data.color in ['red', 'gold', 'green', 'blue', 'purple', 'pink', 'white', 'silver', 'orange', 'teal']
         && data.positionX is number
@@ -66,9 +75,20 @@ service cloud.firestore {
         && data.positionY <= 100
         && exists(/databases/$(database)/documents/trees/$(slug))
         && existsAfter(privatePath)
-        && getAfter(privatePath).data.color == data.color
-        && getAfter(privatePath).data.positionX == data.positionX
-        && getAfter(privatePath).data.positionY == data.positionY;
+        && privateData.color == data.color
+        && privateData.positionX == data.positionX
+        && privateData.positionY == data.positionY
+        && (
+          (data.keys().hasAny(['senderName'])
+            && data.senderName is string
+            && data.senderName.size() >= 1
+            && data.senderName.size() <= 60
+            && privateData.anonymous == false
+            && data.senderName == privateData.senderName)
+          || (!data.keys().hasAny(['senderName'])
+            && privateData.anonymous == true
+            && privateData.senderName == 'Anônimo')
+        );
     }
 
     match /users/{uid} {
