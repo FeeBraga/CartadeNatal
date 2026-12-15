@@ -36,7 +36,7 @@ service cloud.firestore {
         && data.message is string
         && data.message.size() >= 1
         && data.message.size() <= 1200
-        && data.color in ['red', 'gold', 'green', 'blue', 'purple', 'pink', 'white', 'silver', 'orange']
+        && data.color in ['red', 'gold', 'green', 'blue', 'purple', 'pink', 'white', 'silver', 'orange', 'teal']
         && data.positionX is number
         && data.positionX >= 0
         && data.positionX <= 100
@@ -57,7 +57,7 @@ service cloud.firestore {
       let privatePath = /databases/$(database)/documents/trees/$(slug)/letters/$(letterId);
       return data.keys().hasOnly(['color', 'positionX', 'positionY'])
         && data.keys().hasAll(['color', 'positionX', 'positionY'])
-        && data.color in ['red', 'gold', 'green', 'blue', 'purple', 'pink', 'white', 'silver', 'orange']
+        && data.color in ['red', 'gold', 'green', 'blue', 'purple', 'pink', 'white', 'silver', 'orange', 'teal']
         && data.positionX is number
         && data.positionX >= 0
         && data.positionX <= 100

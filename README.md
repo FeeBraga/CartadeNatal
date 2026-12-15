@@ -41,4 +41,4 @@ Conecte o repositório ao Netlify. O arquivo `netlify.toml` define `frontend` co
 
 ## Recursos visuais
 
-O espaço do GIF autoral está preparado em `frontend/public/assets/jesus-natal.gif`. As imagens fornecidas com marca d'água não são usadas; o vídeo enviado foi considerado referência de movimento.
+O GIF `jesusinho.gif` enviado foi integrado em `frontend/public/assets/jesusinho.gif`, ao lado da base da árvore. Ao enviar uma carta, o Jesusinho a leva até um galho e volta à base; também há presentes extras e brilhos na neve ao redor da base. As imagens fornecidas com marca d'água não são usadas; o vídeo enviado foi considerado referência de movimento.
